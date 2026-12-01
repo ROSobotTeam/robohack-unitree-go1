@@ -8,8 +8,9 @@
 | `T2` | Safety Block | `safety_block.py`, `safety_checks.py`, `collision_checks.py`, `model/` |
 | `T3` | Ходьба с RL-политикой | `t3_controller.py`, `go1_policy.py`, `policy.npz`, `check_t3.py`, `training/` |
 | `T4` | Одометрия | `odom_node.py` |
+| `T5` | Навигация и ArUco | `src/t5_launch.py` |
 
-В `ping.json` указаны поддерживаемые задания: `T2`, `T3`, `T4`. Режим выбирается аргументом `/entrypoint.sh`. Все задания входят в один образ, поэтому команды сборки в разделах ниже дают один и тот же образ.
+В `ping.json` перечислены поддерживаемые задания `T2`, `T3`, `T4` и `T5`. Режим выбирается аргументом `/entrypoint.sh`. Все задания входят в один образ, поэтому команды сборки в разделах ниже дают один и тот же образ.
 
 ## T2 — Safety Block
 
@@ -74,7 +75,7 @@ docker exec -i --workdir /home/ros "$SIM_CONTAINER" bash -c \
 
 ## T4 — Одометрия
 
-Узел `odom_node.py` оценивает позу корпуса робота и публикует `/odom` (`nav_msgs/Odometry`, `odom → trunk`) и TF `odom → trunk` с частотой 50 Гц по sim time. Курс берётся из IMU (`/imu/data`), положение считается по скорости из `/cmd_vel` с калибровкой по Gazebo/CHAMP. Ground truth в решении не используется.
+Узел `odom_node.py` оценивает смещение по соседним сканам `/scan` и берёт курс из `/imu/data`. Режим T4 публикует оценку в `/odom` и TF `odom → trunk` с заданной частотой 50 Гц симуляционного времени.
 
 ### Сборка и проверка
 
@@ -102,3 +103,26 @@ docker exec -i --workdir /home/ros "$SIM_CONTAINER" bash -c \
 ```
 
 После проверки останови первый терминал через `Ctrl+C`, чтобы завершить оба контейнера.
+
+## T5 — Автономная навигация и ArUco
+
+Режим `T5` принимает цели Nav2 через `/navigate_to_pose` в системе координат `map`. Узел `t5_lidar_odom.py` сопоставляет сканы лидара с опорным сканом, фильтрует короткие отражения в пределах корпуса Go1 и берёт курс из IMU. Узел публикует `/odom` и TF `odom → trunk` с целевой частотой 40 Гц симуляционного времени. SLAM Toolbox получает данные `/scan` и публикует TF `map → odom`. DWB проверяет контур робота на траекториях. Ограничитель передаёт команды в CHAMP через `/cmd_vel` по часам симулятора. Узел ArUco обрабатывает кадры пяти камер и публикует текущие обнаружения в `/aruco/detections`.
+
+Управление движением идёт через `/cmd_vel`. Ограничитель использует `/clock` для плавного разгона и снижает скорость до нуля, если команды перестают поступать.
+
+Nav2 выбирает курс заднего хода по текущему пути. Задний ход до 0,12 м/с, боковой шаг и повороты выполняются по отдельности. Перед сменой манёвра ограничитель завершает торможение и выдерживает паузу 0,25 с симуляционного времени.
+
+В терминале WSL из корня командного репозитория собери образ и проверь `ping` без сети.
+
+```bash
+docker buildx build --platform linux/amd64 --load -t rosobot-t5:dev .
+timeout 10s docker run --rm --pull=never --network none rosobot-t5:dev ping
+```
+
+В отдельном терминале WSL из корня клона `go1-simulator-public` запусти публичный Course 1 м. Дождись `Pair started` и оставь терминал работающим до конца проверки.
+
+```bash
+python3 run_local.py --task T5 --course-width 1.0 --headless --logs \
+  --sim-image registry.cookcloud.ru/go1-hackathon-remote-stage/go1-sim:v1.0 \
+  --participant-image rosobot-t5:dev
+```

@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>rosobot_t5_navigation</name>
+  <version>0.1.0</version>
+  <description>DWB trajectory critic for backward Go1 navigation.</description>
+  <maintainer email="rosobot@example.com">ROSobotTeam</maintainer>
+  <license>See repository license</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>dwb_core</depend>
+  <depend>dwb_critics</depend>
+  <depend>dwb_plugins</depend>
+  <depend>pluginlib</depend>
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

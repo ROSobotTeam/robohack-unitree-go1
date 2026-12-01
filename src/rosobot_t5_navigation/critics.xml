@@ -1,0 +1,14 @@
+<library path="reverse_heading_critic">
+  <class type="rosobot_t5_navigation::ReverseHeadingCritic" base_class_type="dwb_core::TrajectoryCritic">
+    <description>Aligns the rear of the robot with the local path.</description>
+  </class>
+  <class type="rosobot_t5_navigation::StopTrajectoryGenerator" base_class_type="dwb_core::TrajectoryGenerator">
+    <description>Adds a braking trajectory for a zero command.</description>
+  </class>
+  <class type="rosobot_t5_navigation::RearClearanceCritic" base_class_type="dwb_core::TrajectoryCritic">
+    <description>Checks extra clearance behind reversing Go1 trajectories.</description>
+  </class>
+  <class type="rosobot_t5_navigation::GoalCenterCritic" base_class_type="dwb_core::TrajectoryCritic">
+    <description>Finds room to turn within the goal position tolerance.</description>
+  </class>
+</library>
